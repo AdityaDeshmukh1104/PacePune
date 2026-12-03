@@ -478,6 +478,7 @@ export function Pune3DMap({
   busRouteFilter = '',
   trackedBusId = null,
   trackingMode = false,
+  trackingPaused = false,
   detailedStreets = false,
   city3D = null,
   onCity3DChange = null,
@@ -960,11 +961,12 @@ export function Pune3DMap({
     const map = readyMap;
     if (!trackingMode || !map || map !== mapRef.current || !trackedBus) return;
 
-    const previous = trackedMotionRef.current;
-    const motion = planBusMotion(previous?.fix.id === trackedBus.id ? previous : null,
+    const previous = trackedMotionRef.current?.fix.id === trackedBus.id ? trackedMotionRef.current : null;
+    const motion = (trackingPaused && previous) || planBusMotion(previous,
       trackedBus, measuredRoute, performance.now());
     trackedMotionRef.current = motion;
-    if (!motion.predictionPose) {
+    motion.suspended = trackingPaused;
+    if (!trackingPaused && !motion.predictionPose) {
       const frame = performance.now();
       const streetFeatures = (sourceLayer) => map.getSource('openfreemap') ?
         map.querySourceFeatures('openfreemap', { sourceLayer }) : [];
@@ -978,9 +980,10 @@ export function Pune3DMap({
 
     function render(now) {
       if (map !== mapRef.current) return;
-      let pose = motion.predictionPose ?? sampleBusMotion(motion, now);
+      let pose = trackingPaused ? { ...motion.pose, finished: true } :
+        motion.predictionPose ?? sampleBusMotion(motion, now);
       let status = 'gps';
-      if (pose.finished || motion.predictionPose) {
+      if (!trackingPaused && (pose.finished || motion.predictionPose)) {
         const prediction = motion.prediction;
         if (prediction.budget > 0 && (now < prediction.endsAt || motion.predictionPose)) {
           pose = motion.predictionPose?.finished ? motion.predictionPose :
@@ -1032,7 +1035,7 @@ export function Pune3DMap({
     streetscapeRef.current?.schedule();
     frameId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frameId);
-  }, [readyMap, trackedBus, measuredRoute, trackingStops, cameraLocked, trackingMode, showDetailedStreets, onTrackedMotion]);
+  }, [readyMap, trackedBus, measuredRoute, trackingStops, cameraLocked, trackingMode, trackingPaused, showDetailedStreets, onTrackedMotion]);
 
   // Smooth interpolation for overview markers.
   useEffect(() => {

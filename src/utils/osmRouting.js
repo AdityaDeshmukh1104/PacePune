@@ -462,7 +462,7 @@ function parsePmpmlVehicles(rows, routeInfo, format) {
 export async function fetchLivePmpmlBuses() {
   try {
     const [snapshot, routeNumbers] = await Promise.all([
-      fetchPmpmlJson('live/vehicles.json'),
+      fetchPmpmlJson('live/vehicles.json', { cache: 'default' }),
       fetchPmpmlRouteNumbers()
     ]);
     if (!Array.isArray(snapshot?.v) || !Number.isFinite(snapshot.t)) {

@@ -31,10 +31,8 @@ import TrackingScreen from './features/rider/TrackingScreen';
 import { Button, Empty, Language, RiderPage } from './features/rider/ui';
 import './features/rider/rider.css';
 import { usePWAInstall } from './hooks/usePWAInstall';
-import {
-  distanceKm,
-  fetchLivePmpmlBuses
-} from './utils/osmRouting';
+import { useLiveBusFeed } from './hooks/useLiveBusFeed';
+import { distanceKm } from './utils/osmRouting';
 
 const BAR_COLORS = {
   Low: '#1E7A5E',
@@ -69,18 +67,10 @@ export default function App() {
   const [homeCity3D, setHomeCity3D] = useState(false);
   const [busTypeFilter, setBusTypeFilter] = useState('all');
   const [selectedStop, setSelectedStop] = useState(null);
-  const [trackedBusId, setTrackedBusId] = useState(null);
+  const [lastTrackedBus, setLastTrackedBus] = useState(null);
+  const trackedBusId = lastTrackedBus?.id ?? null;
   const [trackingBack, setTrackingBack] = useState('home');
-  const [liveFeed, setLiveFeed] = useState({
-    ok: false,
-    loading: true,
-    source: 'connecting',
-    vehicles: [],
-    totalCount: 0,
-    feedTime: 0,
-    error: ''
-  });
-  const [feedRetryNonce, setFeedRetryNonce] = useState(0);
+  const { feed: liveFeed, retry: retryLive } = useLiveBusFeed();
 
   const [fromId, setFromId] = useState('shivajinagar');
   const [toId, setToId] = useState('eon');
@@ -95,34 +85,9 @@ export default function App() {
   const fromPlace = PLACES.find((p) => p.id === fromId) || PLACES[0];
   const toPlace = PLACES.find((p) => p.id === toId) || PLACES[1];
   const workspace = useRiderWorkspace({
-    screen, setScreen, liveFeed, homeFrom: fromPlace, homeTo: toPlace,
-    retryLive: () => setFeedRetryNonce((n) => n + 1)
+    screen, setScreen, liveFeed, homeFrom: fromPlace, homeTo: toPlace, retryLive
   });
   const { go, userLocation, handleLocateMe, routeFrom, routeTo, services, rider } = workspace;
-
-  // Live PMPML GTFS-RT polling every 2 seconds (zero simulation)
-  useEffect(() => {
-    let active = true;
-    let inFlight = false;
-
-    async function refreshLive() {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const res = await fetchLivePmpmlBuses();
-        if (active) setLiveFeed({ ...res, loading: false });
-      } finally {
-        inFlight = false;
-      }
-    }
-
-    refreshLive();
-    const timer = setInterval(refreshLive, 2000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [feedRetryNonce]);
 
   const filteredBuses = useMemo(() => {
     const list = liveFeed.vehicles.filter((b) =>
@@ -134,10 +99,15 @@ export default function App() {
     return list;
   }, [liveFeed.vehicles, busTypeFilter, userLocation]);
 
-  const trackedBus = useMemo(
-    () => liveFeed.vehicles.find((b) => b.id === trackedBusId) || null,
-    [liveFeed.vehicles, trackedBusId]
-  );
+  const latestTrackedBus = liveFeed.ok && trackedBusId ?
+    liveFeed.vehicles.find(({ id }) => id === trackedBusId) : null;
+  const newerFix = latestTrackedBus && latestTrackedBus.timestamp >= lastTrackedBus.timestamp ? latestTrackedBus : null;
+  const trackedBus = newerFix || lastTrackedBus;
+  const trackingSignal = newerFix ? 'live' : liveFeed.ok ? 'waiting' : 'reconnecting';
+
+  useEffect(() => {
+    if (newerFix) setLastTrackedBus((previous) => previous?.id === newerFix.id ? newerFix : previous);
+  }, [newerFix]);
 
   const planning = screen === 'routes' || screen === 'details' || screen === 'lastmile';
   const plans = useMemo(() => planning ? buildPlans(routeFrom, routeTo, services) : [], [routeFrom, routeTo, services, planning]);
@@ -178,14 +148,14 @@ export default function App() {
   };
 
   const startBusTracking = (bus, back = screen === 'tracking' ? trackingBack : 'home') => {
-    setTrackedBusId(bus.id);
+    setLastTrackedBus(bus);
     setSelectedStop(null);
     setTrackingBack(back);
     go('tracking');
   };
 
   const exitBusTracking = () => {
-    setTrackedBusId(null);
+    setLastTrackedBus(null);
     go(trackingBack);
   };
 
@@ -206,7 +176,7 @@ export default function App() {
       </div>
       <div className="app-frame">
         {screen === 'tracking' && trackedBus && (
-          <TrackingScreen key={trackedBus.id} bus={trackedBus} services={services}
+          <TrackingScreen key={trackedBus.id} bus={trackedBus} signal={trackingSignal} services={services}
             loadingRoutes={workspace.loadingCatalogue} reloadRoutes={workspace.refreshCatalogue}
             now={workspace.now} userLocation={userLocation} onLocate={handleLocateMe} onExit={exitBusTracking} />
         )}
@@ -340,7 +310,7 @@ export default function App() {
               {!selectedStop && !liveFeed.loading && liveFeed.error && (
                 <div className="map-error-pill">
                   <span style={{ lineHeight: 1.3 }}>{liveFeed.error}</span>
-                  <button type="button" className="green-cta-pill" style={{ padding: '5px 11px', flexShrink: 0 }} onClick={() => setFeedRetryNonce((n) => n + 1)}>
+                  <button type="button" className="green-cta-pill" style={{ padding: '5px 11px', flexShrink: 0 }} onClick={retryLive}>
                     Retry
                   </button>
                 </div>

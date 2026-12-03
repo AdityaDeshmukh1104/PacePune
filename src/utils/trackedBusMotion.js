@@ -66,7 +66,7 @@ function pointOnRoute(route, progress) {
 export function planBusMotion(previous, bus, route, now) {
   const priorFix = previous?.fix;
   if (previous && bus.timestamp < previous.latestTimestamp) return previous;
-  if (previous && previous.route === route && metersBetween(priorFix.coords, bus.coords) < JITTER_METERS) {
+  if (previous && !previous.suspended && previous.route === route && metersBetween(priorFix.coords, bus.coords) < JITTER_METERS) {
     previous.latestTimestamp = bus.timestamp;
     return previous;
   }

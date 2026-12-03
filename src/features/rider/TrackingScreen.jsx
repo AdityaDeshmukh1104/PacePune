@@ -15,7 +15,7 @@ function arrivalText(arrival, now) {
   return minutes <= 1 ? 'Due' : minutes + ' min';
 }
 
-export default function TrackingScreen({ bus, services, loadingRoutes, reloadRoutes, now, userLocation, onLocate, onExit }) {
+export default function TrackingScreen({ bus, signal, services, loadingRoutes, reloadRoutes, now, userLocation, onLocate, onExit }) {
   const panelId = useId();
   const weather = useTrackingWeather(bus.coords);
   const [expanded, setExpanded] = useState(false);
@@ -38,7 +38,7 @@ export default function TrackingScreen({ bus, services, loadingRoutes, reloadRou
   const skyLng = Math.round(bus.coords[0] * 1000) / 1000;
   const skyLat = Math.round(bus.coords[1] * 1000) / 1000;
   const celestial = useMemo(() => trackingCelestial(skyTime, skyLng, skyLat), [skyTime, skyLng, skyLat]);
-  const arrivals = trackedArrivals(bus, matched, currentTime);
+  const arrivals = trackedArrivals(bus, signal === 'live' ? matched : null, currentTime);
   const nextStop = stops.reduce((next, stop) => {
     const eta = arrivals.get(stop.stopIndex);
     return eta && (!next || eta < arrivals.get(next.stopIndex)) ? stop : next;
@@ -80,7 +80,9 @@ export default function TrackingScreen({ bus, services, loadingRoutes, reloadRou
 
   const head = Math.round(bus.bearing || 0);
   const gpsAge = Math.max(0, Math.floor((currentTime - bus.timestamp * 1000) / 1000));
-  const locationStatus = motionStatus === 'estimated' ? 'Estimated position' :
+  const gpsInterrupted = signal !== 'live';
+  const locationStatus = signal === 'reconnecting' ? 'Reconnecting…' :
+    signal === 'waiting' ? 'Waiting for bus GPS' : motionStatus === 'estimated' ? 'Estimated position' :
     motionStatus === 'stop' ? 'GPS near stop' : gpsAge > 180 ? 'Older GPS fix' : 'Live GPS';
   const equipment = [
     bus.busType === 'electric' ? 'Electric' : bus.busType === 'ac' ? 'AC bus' : 'Standard bus',
@@ -90,7 +92,7 @@ export default function TrackingScreen({ bus, services, loadingRoutes, reloadRou
 
   return (
     <div className="tracking-screen">
-      <Pune3DMap liveBuses={liveBuses} trackedBusId={bus.id} trackingMode detailedStreets
+      <Pune3DMap liveBuses={liveBuses} trackedBusId={bus.id} trackingMode detailedStreets trackingPaused={gpsInterrupted}
         userLocation={userLocation} height="100%" onBearingChange={setBearing} onTrackedMotion={setMotionStatus}
         trackingRoute={route} trackingWeather={weather} trackingCelestial={celestial} trackingTarget={mapTarget} onSelectTrackedStop={selectStop} />
 
@@ -114,8 +116,8 @@ export default function TrackingScreen({ bus, services, loadingRoutes, reloadRou
       <section className="tracking-bottom-card tracking-route-card" aria-label="Tracked bus details" data-expanded={expanded}>
         <div className="tracking-route-summary">
           <div className="tracking-route-kicker">
-            <span className="tag tag--lime">{locationStatus}</span>
-            <span>{bus.vehicleLabel} · {gpsAge < 60 ? gpsAge + ' s' : Math.floor(gpsAge / 60) + ' min'} ago</span>
+            <span role="status" className={`tag ${gpsInterrupted ? 'tag--soft' : 'tag--lime'}`}>{locationStatus}</span>
+            <span>{gpsInterrupted ? 'Last GPS' : bus.vehicleLabel} · {gpsAge < 60 ? gpsAge + ' s' : Math.floor(gpsAge / 60) + ' min'} ago</span>
           </div>
           <div className="tracking-route-preview">
             <div>
