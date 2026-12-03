@@ -1,0 +1,8 @@
+{
+  "appId": "com.pacepune.app",
+  "appName": "PacePune",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#F7F6F2"
+  }
+}

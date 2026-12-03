@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive, front-facing illustration of a Pune Metro train.">
+  <title>Pune Metro · Front cab</title>
+  <link rel="stylesheet" href="./metro.css">
+  <script src="./metro.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="wordmark">
+        <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#2b2142"/>
+          <path d="M7.5 22 15 12l5.8 3.6L27.5 12 21 23.8 15.7 20z" fill="#ff69a9"/>
+          <path d="m9 23.4 6.8-3.4 5.2 3.8 7.5-3.8-7.5 6.5-5.8-3.2-5.4 2.3z" fill="#7ce5f0"/>
+        </svg>
+        <span lang="mr">पुणे मेट्रो</span>
+      </div>
+      <span class="masthead-detail">Interactive train study</span>
+    </div>
+  </header>
+
+  <main class="exhibit">
+    <header class="intro">
+      <h1>Pune <em>Metro</em></h1>
+      <p>Explore the train’s front cab, from the twin lights to the amber destination display.</p>
+    </header>
+
+    <div class="layout">
+      <figure class="stage" id="stage" data-scene="platform" data-lights="headlights" data-rain="false">
+        <div class="stage-top">
+          <span class="scene-indicator"><span aria-hidden="true"></span><span id="scene-label">Platform</span></span>
+          <span class="stage-view">Front elevation</span>
+        </div>
+
+        <svg id="train" class="train-art" viewBox="0 0 732 642" role="img" aria-labelledby="train-title">
+          <title id="train-title">Front view of a pink and black Pune Metro train with a blue accent stripe</title>
+          <defs>
+            <linearGradient id="platformFloor" x2="0" y2="1">
+              <stop stop-color="#303747"/><stop offset="1" stop-color="#141821"/>
+            </linearGradient>
+            <linearGradient id="trackSteel" x2="0" y2="1">
+              <stop stop-color="#6a778b"/><stop offset="1" stop-color="#879297"/>
+            </linearGradient>
+            <linearGradient id="tactile" x2="0" y2="1">
+              <stop stop-color="#71553c"/><stop offset="1" stop-color="#c29456"/>
+            </linearGradient>
+            <radialGradient id="trainShadow">
+              <stop stop-color="#030408" stop-opacity=".96"/><stop offset=".63" stop-color="#05060c" stop-opacity=".72"/><stop offset="1" stop-color="#080910" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="bodySteel" x2="1" y2=".12">
+              <stop stop-color="#443f53"/><stop offset=".08" stop-color="#8b8593"/><stop offset=".17" stop-color="#5e6271"/>
+              <stop offset=".37" stop-color="#292d3a"/><stop offset=".64" stop-color="#3f4251"/><stop offset=".85" stop-color="#6e7080"/>
+              <stop offset=".94" stop-color="#8a838f"/><stop offset="1" stop-color="#3e3b4d"/>
+            </linearGradient>
+            <linearGradient id="cabPaint" x2=".07" y2="1">
+              <stop stop-color="#41424e"/><stop offset=".12" stop-color="#242630"/><stop offset=".61" stop-color="#20252e"/>
+              <stop offset=".84" stop-color="#444b56"/><stop offset="1" stop-color="#272b36"/>
+            </linearGradient>
+            <linearGradient id="pinkLeft" x2="1" y2=".6">
+              <stop stop-color="#8a235c"/><stop offset=".12" stop-color="#c72d72"/><stop offset=".41" stop-color="#f34890"/>
+              <stop offset=".72" stop-color="#ed4589"/><stop offset="1" stop-color="#cb2d76"/>
+            </linearGradient>
+            <linearGradient id="pinkRight" x2=".9" y2=".1">
+              <stop stop-color="#b62667"/><stop offset=".44" stop-color="#ed478e"/><stop offset=".78" stop-color="#f85b9f"/>
+              <stop offset=".91" stop-color="#c73375"/><stop offset="1" stop-color="#852256"/>
+            </linearGradient>
+            <linearGradient id="blueTrim" x2="1" y2=".29">
+              <stop stop-color="#2370aa"/><stop offset=".36" stop-color="#66d5de"/>
+              <stop offset=".68" stop-color="#5eceeb"/><stop offset="1" stop-color="#257ab1"/>
+            </linearGradient>
+            <linearGradient id="windshield" x2=".2" y2="1">
+              <stop stop-color="#657480"/><stop offset=".26" stop-color="#45535f"/><stop offset=".62" stop-color="#283742"/><stop offset="1" stop-color="#141e2a"/>
+            </linearGradient>
+            <linearGradient id="reflection" x2=".09" y2="1">
+              <stop stop-color="#e3edfb" stop-opacity=".58"/><stop offset=".5" stop-color="#b4d2e4" stop-opacity=".14"/><stop offset="1" stop-color="#d4e6ef" stop-opacity=".035"/>
+            </linearGradient>
+            <linearGradient id="bumper" x2=".13" y2="1">
+              <stop stop-color="#6c7183"/><stop offset=".42" stop-color="#3c4451"/><stop offset=".66" stop-color="#222733"/><stop offset="1" stop-color="#414856"/>
+            </linearGradient>
+            <linearGradient id="coupler" x2=".18" y2="1">
+              <stop stop-color="#565761"/><stop offset=".19" stop-color="#b4b2aa"/><stop offset=".36" stop-color="#dbd7c6"/>
+              <stop offset=".57" stop-color="#958f83"/><stop offset=".81" stop-color="#78766f"/><stop offset="1" stop-color="#4e504f"/>
+            </linearGradient>
+            <linearGradient id="machined" x2="1" y2=".1">
+              <stop stop-color="#31333c"/><stop offset=".24" stop-color="#a4a49a"/><stop offset=".47" stop-color="#696c6d"/><stop offset=".7" stop-color="#d1cfc1"/><stop offset="1" stop-color="#373b41"/>
+            </linearGradient>
+            <radialGradient id="lens">
+              <stop stop-color="#bec4cd"/><stop offset=".31" stop-color="#8b99a6"/><stop offset=".57" stop-color="#575e6a"/><stop offset=".78" stop-color="#2b323e"/><stop offset="1" stop-color="#10131b"/>
+            </radialGradient>
+            <radialGradient id="lightHalo">
+              <stop stop-color="#f6fcf9" stop-opacity=".88"/><stop offset=".2" stop-color="#edf5d9" stop-opacity=".76"/>
+              <stop offset=".48" stop-color="#edfccd" stop-opacity=".22"/><stop offset="1" stop-color="#d2eac9" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="redHalo">
+              <stop stop-color="#ffe8e4" stop-opacity=".9"/><stop offset=".23" stop-color="#fa6673" stop-opacity=".69"/><stop offset="1" stop-color="#e73764" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="beam" cx=".5" cy=".1" r=".85">
+              <stop stop-color="#f8ffd6" stop-opacity=".58"/><stop offset=".35" stop-color="#e4efca" stop-opacity=".22"/><stop offset="1" stop-color="#e4efca" stop-opacity="0"/>
+            </radialGradient>
+            <pattern id="pixels" width="2.7" height="2.7" patternUnits="userSpaceOnUse">
+              <circle cx="1.35" cy="1.35" r=".98" fill="#fff"/>
+            </pattern>
+            <pattern id="drainGrille" width="5" height="5" patternUnits="userSpaceOnUse">
+              <path d="M0 2.5H5" stroke="#8b939c" stroke-width="1.05"/>
+            </pattern>
+            <pattern id="waterMarks" width="89" height="83" patternUnits="userSpaceOnUse">
+              <g fill="#acd3dd" stroke="#314957" stroke-width=".55">
+                <ellipse cx="6" cy="6" rx="1.25" ry="2"/><ellipse cx="31" cy="12" rx="1.55" ry="2.45"/>
+                <ellipse cx="79" cy="16" rx="1.3" ry="2.2"/><ellipse cx="48" cy="32" rx="1" ry="1.6"/>
+                <ellipse cx="15" cy="38" rx="1.8" ry="2.8"/><ellipse cx="66" cy="55" rx="1.6" ry="2.35"/>
+                <ellipse cx="32" cy="66" rx="1.2" ry="1.95"/><ellipse cx="87" cy="72" rx="1.1" ry="1.8"/>
+                <ellipse cx="9" cy="77" rx="1.25" ry="2.1"/>
+              </g>
+              <path d="M15 39l-1 6m65-28-1 7m-12 39-1 4" fill="none" stroke="#c8e2e7" stroke-width=".7" opacity=".7"/>
+            </pattern>
+            <clipPath id="glassShapes">
+              <path d="M226 208Q226 199 237 197L307 184 304 365Q304 377 292 375L249 362Q221 353 220 325ZM425 184l70 13q11 2 11 11l6 117q-1 28-29 37l-43 13q-12 2-12-10ZM341 197q0-9 9-10h32q9 1 9 10v120q0 9-9 10h-32q-9-1-9-10Z"/>
+            </clipPath>
+            <clipPath id="destinationWindow"><rect x="297" y="122" width="153" height="32" rx="1"/></clipPath>
+            <mask id="ledMask" maskUnits="userSpaceOnUse" x="265" y="116" width="195" height="42">
+              <rect x="265" y="116" width="195" height="42" fill="url(#pixels)"/>
+            </mask>
+            <mask id="waterMask" maskUnits="userSpaceOnUse" x="211" y="174" width="310" height="208">
+              <rect x="211" y="174" width="310" height="208" fill="white"/>
+              <path id="wiper-trail" fill="black"/>
+              <path id="swipe-trail" fill="none" stroke="black" stroke-width="33" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+
+          <g class="platform-structure" aria-hidden="true">
+            <path d="M0 0H732V155L468 299H264L0 155Z" fill="#364052" opacity=".22"/>
+            <path d="M0 0H732L501 109H231Z" fill="#73809a" opacity=".12"/>
+            <path d="M0 9L273 193M82 0L293 168M201 0L327 160M651 0L439 168M732 9L459 193M532 0L405 160" fill="none" stroke="#8997ad" stroke-opacity=".21" stroke-width="2"/>
+            <path d="M0 39H732M63 88H669M158 132H574M228 171H504" fill="none" stroke="#9ca9be" stroke-opacity=".18" stroke-width="2"/>
+            <path d="M40 39H194m344 0h154M103 88h143m240 0h143" fill="none" stroke="#c3e2f3" stroke-opacity=".35" stroke-linecap="round" stroke-width="2.8"/>
+            <g fill="none" stroke="#9ca8c2" stroke-opacity=".19">
+              <path d="M26 143V536M77 170V495M131 197V454M180 223V422M706 143V536M655 170V495M601 197V454M552 223V422" stroke-width="2.6"/>
+              <path d="M0 240L257 302M0 262L254 314M732 240L475 302M732 262L478 314"/>
+            </g>
+            <path d="M0 403L256 350H476L732 403V642H0Z" fill="url(#platformFloor)"/>
+            <path d="M0 459L254 373 210 504 85 642H0ZM732 459L478 373 522 504 647 642H732Z" fill="#676579" opacity=".3"/>
+            <path d="M0 618L250 375 256 384 40 642H0ZM732 618L482 375 476 384 692 642H732Z" fill="url(#tactile)" opacity=".79"/>
+            <path d="M2 642L256 381M730 642L476 381" stroke="#d8ccad" stroke-width="1.6" stroke-opacity=".78"/>
+            <path d="M0 513L178 454M0 567L128 509M732 513L554 454M732 567L604 509" fill="none" stroke="#99a1b6" stroke-width="1.3" stroke-opacity=".22"/>
+          </g>
+
+          <g class="tunnel-structure" fill="none" stroke="#6e768e" stroke-opacity=".31" aria-hidden="true">
+            <path d="M13 642V306C13 308 10 13 366 6C722 13 719 308 719 306V642" stroke-width="3"/>
+            <path d="M70 642V326C70 326 61 61 366 53C671 61 662 326 662 326V642M126 642V348C126 348 117 113 366 104C615 113 606 348 606 348V642M171 642V365C171 365 164 154 366 146C568 154 561 365 561 365V642" stroke-width="2"/>
+            <path d="M70 357L191 382M662 357L541 382M70 379L191 399M662 379L541 399" stroke="#b9b7dc" stroke-opacity=".5" stroke-width="2"/>
+          </g>
+
+          <g aria-hidden="true">
+            <path d="M309 359H423L605 642H127Z" fill="#151620" opacity=".94"/>
+            <path d="M225 576H507M194 598H538M158 626H574M246 558H486M273 537H459" fill="none" stroke="#3e404c" stroke-width="8"/>
+            <path d="M306 388L209 642M426 388L523 642" fill="none" stroke="#080c13" stroke-width="13"/>
+            <path d="M306 388L209 642M426 388L523 642" fill="none" stroke="url(#trackSteel)" stroke-width="3.1" opacity=".85"/>
+            <ellipse cx="366" cy="553" rx="257" ry="59" fill="url(#trainShadow)"/>
+            <g class="front-beams" fill="url(#beam)">
+              <path d="M231 467L276 474 357 642H37Z"/>
+              <path d="M501 467L456 474 375 642H695Z"/>
+            </g>
+          </g>
+
+          <g class="rail-vehicle">
+            <path d="M221 461H511V534L484 559H248L221 534Z" fill="#171924" stroke="#070b10" stroke-width="3"/>
+            <path d="M250 512L263 572H306L319 516M482 512L469 572H426L413 516" fill="#151922" stroke="#414653" stroke-width="1.65"/>
+            <path d="M265 537V562M275 539V567M465 537V562M455 539V567" fill="none" stroke="#70727c" stroke-opacity=".45" stroke-width="1.35"/>
+
+            <path d="M214 137Q232 110 308 82L332 67 345 50Q349 45 365 45Q383 45 387 50L400 67 424 82Q500 110 518 137Q543 174 549 264L555 437Q557 516 515 535L435 546H297L217 535Q175 516 177 437L183 264Q189 174 214 137Z" fill="url(#bodySteel)" stroke="#111522" stroke-width="3"/>
+            <path d="M220 132Q252 105 317 83L340 68 350 54Q366 51 382 54L392 68 415 83Q480 105 512 132" fill="none" stroke="#b0acba" stroke-width="1.6" opacity=".64"/>
+            <path d="M343 80L353 60Q366 58 379 60L389 80Z" fill="#222730" stroke="#696d80" stroke-width="1.2"/>
+            <rect x="356" y="64" width="20" height="10" rx="3" fill="#101520" stroke="#989aab" stroke-width=".75"/>
+            <path d="M359 68H372" stroke="#b7c5d5" stroke-opacity=".64" stroke-width="1.4"/>
+
+            <path d="M216 132Q269 95 342 84Q366 80 390 84Q463 95 516 132L526 263 516 414Q480 461 366 489Q252 461 216 414L206 263Z" fill="url(#cabPaint)" stroke="#0e141d" stroke-width="2"/>
+            <path d="M224 139Q274 100 342 90Q366 86 390 90Q458 100 508 139" fill="none" stroke="#abadb9" stroke-width="1.5" opacity=".47"/>
+            <path d="M215 142Q196 172 190 225L183 422Q185 482 205 518L265 523 295 484 313 439 279 421Q215 392 216 340L219 244 226 133Z" fill="url(#pinkLeft)" stroke="#a52a60" stroke-width="1.15"/>
+            <path d="M517 142Q536 172 542 225L549 422Q547 482 527 518L467 523 437 484 419 439 453 421Q517 392 516 340L513 244 506 133Z" fill="url(#pinkRight)" stroke="#a52a60" stroke-width="1.15"/>
+            <path d="M219 142Q205 162 200 208L193 323Q190 361 203 388M513 142Q527 162 532 208L539 323Q542 361 529 388" fill="none" stroke="#ffb0d2" stroke-width="2" opacity=".7"/>
+            <path d="M223 146Q212 170 208 208L202 324Q200 365 213 389M509 146Q520 170 524 208L530 324Q532 365 519 389" fill="none" stroke="#771c58" stroke-width="1.25" opacity=".63"/>
+            <path d="M191 355Q198 395 232 415L301 454 293 468 220 431Q190 415 187 382ZM541 355Q534 395 500 415L431 454 439 468 512 431Q542 415 545 382Z" fill="url(#blueTrim)"/>
+            <path d="M190 365Q196 397 229 419L301 458M542 365Q536 397 503 419L431 458" fill="none" stroke="#b7f7f3" stroke-width="1.5" stroke-opacity=".67"/>
+
+            <path d="M250 424L366 492 482 424 466 508 430 527H302L266 508Z" fill="#c83178" stroke="#3b2946" stroke-width="1.3"/>
+            <path d="M250 424L366 492 293 523 261 506Z" fill="#ee4b95"/>
+            <path d="M482 424L366 492 439 523 471 506Z" fill="#f4559b"/>
+            <path d="M293 523L366 492 439 523 419 536H313Z" fill="#6f356f"/>
+            <path d="M311 467L366 492 421 467 366 509Z" fill="#b7478c"/>
+            <path d="M301 517H431" stroke="#f59abf" stroke-opacity=".48"/>
+
+            <path d="M258 113Q366 100 474 113L467 163H265Z" fill="#181c23" stroke="#6d707d" stroke-width="1.3"/>
+            <path d="M270 118H462L457 158H275Z" fill="#080a0d" stroke="#0d1117" stroke-width="1.2"/>
+            <rect x="276" y="122" width="180" height="32" rx="1" fill="#201b13"/>
+            <rect x="276" y="122" width="180" height="32" rx="1" fill="#b28738" mask="url(#ledMask)" opacity=".22"/>
+            <path d="M294 124V152" stroke="#8c6534" opacity=".75"/>
+            <g fill="#ffbd53" mask="url(#ledMask)" class="matrix">
+              <text class="line-code" id="line-code" x="285" y="143" text-anchor="middle">A</text>
+              <g clip-path="url(#destinationWindow)">
+                <g id="destination-text">
+                  <text id="station-name" class="destination" x="302" y="144">RAMWADI</text>
+                  <text id="station-repeat" class="destination" x="490" y="144" aria-hidden="true"></text>
+                </g>
+              </g>
+            </g>
+            <path d="M279 124H452" stroke="#dcc285" stroke-width=".8" stroke-opacity=".29"/>
+
+            <path d="M309 172Q313 165 324 165H408Q419 165 423 172L428 381Q415 421 366 448Q317 421 304 381Z" fill="#282d38" stroke="#12171e" stroke-width="2.3"/>
+            <path d="M317 172H415L421 380Q411 416 366 440Q321 416 311 380Z" fill="none" stroke="#717584" stroke-width="1.05"/>
+            <path d="M326 193Q326 178 341 177H391Q406 178 406 193V323Q406 336 393 338H339Q326 336 326 323Z" fill="#10151b" stroke="#4d5362" stroke-width="2"/>
+            <path d="M219 208Q219 194 235 190L315 176 312 370Q310 386 291 382L246 369Q216 360 213 324ZM417 176l80 14q16 4 16 18l6 116q-3 36-33 45l-45 13q-19 4-21-12Z" fill="#12171e" stroke="#515764" stroke-width="1.3"/>
+
+            <g clip-path="url(#glassShapes)">
+              <rect x="213" y="175" width="307" height="208" fill="url(#windshield)"/>
+              <path d="M229 193L246 341 298 350 302 195ZM503 193L486 341 434 350 430 195Z" fill="#33404e"/>
+              <path d="M256 193H478L471 315 366 338 261 315Z" fill="#272f39"/>
+              <path d="M277 196H312L307 290H284ZM420 196H455L448 290H425ZM341 199H392V296H341Z" fill="#a49b80" opacity=".68"/>
+              <path d="M346 207H387V297H346Z" fill="#635e56"/>
+              <path d="M349 211H384L382 264H350Z" fill="#c6b78c" opacity=".66"/>
+              <path d="M355 219H381M356 250H384M356 266V292M379 211V279" fill="none" stroke="#dac9a7" stroke-opacity=".31" stroke-width="2.6"/>
+              <path d="M215 337Q255 310 317 342L326 378H211ZM517 337Q477 310 415 342L406 378H521Z" fill="#171f2a" stroke="#576474" stroke-width="2"/>
+              <path d="M241 329q9-31 22-26h14q15 7 15 32m201-6q-9-31-22-26h-14q-15 7-15 32" fill="#2d3a46" stroke="#8796a3" stroke-opacity=".68" stroke-width="1.4"/>
+              <path d="M231 242L258 187H277L225 344H220ZM279 185H301L247 366H232ZM340 184H354L341 284H332ZM374 183H382L352 330H342ZM439 185H470L438 375H420ZM491 191H513L476 363H460Z" fill="url(#reflection)"/>
+              <path d="M218 223Q257 226 309 211M423 211Q480 231 514 224M215 235Q252 241 312 222M419 223Q484 244 518 237" fill="none" stroke="#e2ebf3" stroke-opacity=".28" stroke-width="1.2"/>
+              <rect x="211" y="174" width="310" height="208" fill="url(#waterMarks)" mask="url(#waterMask)" class="water-drops"/>
+              <g class="washer-spray" id="washer-spray" fill="none" stroke="#daeff9" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round">
+                <path d="M255 363Q237 289 234 247M255 363Q265 284 275 230M255 363Q280 300 295 265M477 363Q495 289 498 247M477 363Q467 284 457 230M477 363Q452 300 437 265"/>
+              </g>
+              <g id="wiper-left">
+                <path d="M255 363l7-40 12-38" stroke="#0d141b" stroke-width="3.7" fill="none" stroke-linecap="round"/>
+                <path d="M262 329l23-81" stroke="#090f17" stroke-width="6.4" fill="none" stroke-linecap="round"/>
+                <path d="M264 328l23-79" stroke="#7b8695" opacity=".65" stroke-width=".95" fill="none" stroke-linecap="round"/>
+              </g>
+              <g id="wiper-right">
+                <path d="M477 363l-7-40-12-38" stroke="#0d141b" stroke-width="3.7" fill="none" stroke-linecap="round"/>
+                <path d="M470 329l-23-81" stroke="#090f17" stroke-width="6.4" fill="none" stroke-linecap="round"/>
+                <path d="M468 328l-23-79" stroke="#7b8695" opacity=".65" stroke-width=".95" fill="none" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <path d="M225 214Q224 204 237 201l67-14M507 214q1-10-12-13l-67-14M345 200v-7h42" fill="none" stroke="#c4d3df" stroke-width="1.2" opacity=".53"/>
+            <circle cx="255" cy="363" r="4.2" fill="#191d27" stroke="#838d97" stroke-width="1"/>
+            <circle cx="477" cy="363" r="4.2" fill="#191d27" stroke="#838d97" stroke-width="1"/>
+            <path d="M330 348v23m72-23v23" fill="none" stroke="#12151e" stroke-width="4" stroke-linecap="round"/>
+            <path d="M330 349v18m72-18v18" fill="none" stroke="#828491" stroke-width="1.25" stroke-linecap="round"/>
+            <path d="M315 382Q338 398 366 403Q394 398 417 382" fill="none" stroke="#9f9fad" stroke-opacity=".4"/>
+            <g transform="translate(345 369)">
+              <path d="M0 10 12 0l10 6L39 1 26 15 15 9Z" fill="#f364a1"/>
+              <path d="m0 11 15-2 11 6 14-6-13 10-13-5-11 2Z" fill="#48bfe4"/>
+              <path d="m12 0 10 6-7 3z" fill="#ffc0d7"/>
+            </g>
+            <path id="glass-hit" d="M226 208Q226 199 237 197L307 184 304 365Q304 377 292 375L249 362Q221 353 220 325ZM425 184l70 13q11 2 11 11l6 117q-1 28-29 37l-43 13q-12 2-12-10ZM341 197q0-9 9-10h32q9 1 9 10v120q0 9-9 10h-32q-9-1-9-10Z" fill="transparent"/>
+
+            <g id="light-module">
+              <path d="M190 435L217 432 281 471 294 517 272 548H214Q194 546 188 520Z" fill="url(#bumper)" stroke="#3f4551" stroke-width="1.75"/>
+              <path d="M192 485Q199 487 212 495L278 508M196 517L268 536" fill="none" stroke="#89939d" stroke-opacity=".56" stroke-width="1.4"/>
+              <path d="M195 448Q199 437 210 439L258 460Q270 465 274 477l4 15-70-12q-12-2-13-13Z" fill="#121723" stroke="#a49eaa" stroke-width="1.5"/>
+              <path d="M203 449l7 25m4-22 7 24m4-19 5 20" stroke="#ced6d8" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>
+              <g class="marker-ribs" stroke="#fa7a85" stroke-width="2.8" stroke-linecap="round">
+                <path d="M203 449l7 25m4-22 7 24m4-19 5 20"/>
+              </g>
+              <circle cx="247" cy="472" r="14.5" fill="url(#machined)" stroke="#141821" stroke-width="1.6"/>
+              <circle cx="247" cy="472" r="11.7" fill="url(#lens)" stroke="#090e17" stroke-width=".8"/>
+              <path d="M241 470q3-5 9-4m-3 12 4-2" fill="none" stroke="#c4cbd1" stroke-width="1" opacity=".7"/>
+              <g class="white-lamp"><circle cx="247" cy="472" r="35" fill="url(#lightHalo)"/><circle cx="247" cy="472" r="7" fill="#f6fce6"/></g>
+              <g class="red-lamp"><circle cx="247" cy="472" r="29" fill="url(#redHalo)"/><circle cx="247" cy="472" r="6.6" fill="#ffb3b9"/></g>
+              <path d="M201 500H259L265 538H210Q204 538 203 532Z" fill="#171c25" stroke="#828793" stroke-width="1.4"/>
+              <path d="M207 505H256L260 532H211Z" fill="url(#drainGrille)" opacity=".73"/>
+              <path d="m212 541 51-1" stroke="#242836" stroke-width="1.2"/>
+            </g>
+            <use href="#light-module" transform="translate(732 0) scale(-1 1)"/>
+
+            <path d="M276 536L313 532H419L456 536 448 552 421 559H311L284 552Z" fill="#2a2c37" stroke="#72717e" stroke-width="1.25"/>
+            <path d="M287 543H445" stroke="#8c8898" stroke-width="1.1" stroke-dasharray="20 6 3 6" opacity=".65"/>
+            <g stroke="#181c23" stroke-width="2">
+              <path d="M330 541h72v39h-72z" fill="#50515a"/>
+              <path d="M339 545h54v33h-54z" fill="url(#machined)"/>
+              <path d="M303 539q-13 16-10 23t37 18m99-41q13 16 10 23t-37 18" fill="none" stroke="#252631" stroke-width="5.5"/>
+              <path d="M306 543q-10 11-8 16t23 12m105-28q10 11 8 16t-23 12" fill="none" stroke="#a09a8c" stroke-width="1.4"/>
+              <circle cx="333" cy="555" r="8" fill="url(#coupler)"/>
+              <circle cx="399" cy="555" r="8" fill="url(#coupler)"/>
+              <path d="M334 563Q341 559 349 560h34q8-1 15 3l8 28-13 14h-54l-13-14Z" fill="url(#coupler)"/>
+              <path d="M338 572h29v19h-29z" fill="#23252b"/>
+              <circle cx="387" cy="582" r="11" fill="#272b32"/>
+              <circle cx="387" cy="582" r="7.5" fill="#171c24" stroke="#626575" stroke-width="1.25"/>
+              <path d="M344 577h17m-17 4h17m-17 4h17" stroke="#6a706e" stroke-width="1"/>
+            </g>
+            <path d="M338 568H392M344 599H391" stroke="#e4e0ca" stroke-opacity=".52"/>
+            <g fill="#bbc0bd" stroke="#3b4149" stroke-width=".7">
+              <circle cx="335" cy="570" r="2.1"/><circle cx="397" cy="570" r="2.1"/>
+              <circle cx="337" cy="593" r="2.1"/><circle cx="395" cy="595" r="2.1"/>
+              <circle cx="318" cy="545" r="1.8"/><circle cx="414" cy="545" r="1.8"/>
+            </g>
+          </g>
+        </svg>
+
+        <div class="rain-layer" aria-hidden="true"></div>
+        <figcaption class="stage-caption">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13V6a1.5 1.5 0 1 1 3 0v5h4.5a2 2 0 0 1 2 2v2.5a5 5 0 0 1-5 5H12a4 4 0 0 1-3-1l-4-4a1.5 1.5 0 0 1 2-2l2 2M5 9H2m4-4L4 3"/></svg>
+          Drag across the glass to clear droplets
+        </figcaption>
+      </figure>
+
+      <aside class="console" aria-labelledby="console-title">
+        <header class="console-header">
+          <span class="console-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14m-10 7-3 3m9-3 3 3M9 14.5h.01m6 0h.01M10 6h4"/></svg></span>
+          <h2 id="console-title">Cab controls</h2>
+        </header>
+
+        <section class="control-section">
+          <h3>Scene</h3>
+          <div class="segments" role="group" aria-label="Scene" data-control="scene">
+            <button type="button" aria-pressed="true" data-value="platform">Platform</button>
+            <button type="button" aria-pressed="false" data-value="tunnel">Tunnel</button>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h3>Front lights</h3>
+          <div class="segments" role="group" aria-label="Front lights" data-control="lights">
+            <button type="button" aria-pressed="false" data-value="off">Off</button>
+            <button type="button" aria-pressed="true" data-value="headlights">Headlights</button>
+            <button type="button" aria-pressed="false" data-value="markers">Red markers</button>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h3>Windshield</h3>
+          <div class="segments" role="group" aria-label="Wiper speed" data-control="wipers">
+            <button type="button" aria-pressed="true" data-value="off">Off</button>
+            <button type="button" aria-pressed="false" data-value="low">Low</button>
+            <button type="button" aria-pressed="false" data-value="high">High</button>
+          </div>
+          <div class="glass-actions">
+            <button id="rain" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11zm-3 12a3 3 0 0 0 3 3"/></svg> Rain</button>
+            <button id="wash" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h4l3 3m-7-6h5l4 2m1-4 2-2m1 5h3m-5-7V3m6 6 2-1M18 5l1-2M3 15v4h5"/></svg> <span>Wash glass</span></button>
+          </div>
+          <span class="sr-only" role="status" id="washer-status"></span>
+        </section>
+
+        <section class="control-section">
+          <h3><label for="destination">Destination display</label></h3>
+          <div class="destination-picker">
+            <span class="line-swatch" id="line-swatch" aria-hidden="true"></span>
+            <select id="destination">
+              <option value="ramwadi">Aqua Line · Ramwadi</option>
+              <option value="vanaz">Aqua Line · Vanaz</option>
+              <option value="district">Aqua Line · District Court</option>
+              <option value="swargate">Purple Line · Swargate</option>
+              <option value="pcmc">Purple Line · PCMC</option>
+            </select>
+          </div>
+          <div class="segments board-language" role="group" aria-label="Display language" data-control="language">
+            <button type="button" aria-pressed="true" data-value="auto">Auto</button>
+            <button type="button" aria-pressed="false" data-value="en">English</button>
+            <button type="button" aria-pressed="false" data-value="mr" lang="mr">मराठी</button>
+          </div>
+          <p class="display-note">Demo destinations · <span id="display-language">English</span></p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,244 @@
+.home-screen {
+  --home-gutter: clamp(13px, 4%, 17px);
+  --home-nav-clearance: calc(84px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--app-height) - var(--home-nav-clearance));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.home-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(11px + var(--app-top-inset)) calc(var(--home-gutter) + 4px) 6px;
+}
+
+.menu-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.avatar-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--green-hero);
+  color: var(--lime);
+  font-size: .78rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #1445382e;
+  cursor: pointer;
+}
+
+.home-screen .home-bus-hero {
+  grid-template-columns: minmax(0, 1fr) min(54%, clamp(130px, calc(var(--app-height) * .215), 210px));
+  margin: 0 var(--home-gutter) 9px;
+}
+
+.hero-headline {
+  font-size: 1.82rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  color: var(--ink);
+  max-width: 250px;
+}
+
+.green-route-card {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 6;
+  margin: 0 var(--home-gutter);
+  padding: 11px 15px 10px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, var(--green-hero), var(--green-hero-2));
+  border: 1px solid #ffffff1f;
+  color: #fff;
+  box-shadow: 0 10px 24px #1445382e;
+}
+
+.green-card-grid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.green-card-stops {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.green-stop-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.green-dot-col {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 5px;
+}
+
+.green-ring {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+}
+
+.green-ring--filled {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+
+.green-dashed {
+  position: absolute;
+  top: 20px;
+  height: 28px;
+  border-left: 1.5px dashed #ffffff73;
+}
+
+.green-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.green-field__label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 600;
+  opacity: .72;
+  margin-bottom: 2px;
+}
+
+.green-select {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: .96rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+.green-select option {
+  color: var(--ink);
+  background: #fff;
+}
+
+.green-divider {
+  height: 1px;
+  margin-left: 23px;
+  background: #ffffff29;
+}
+
+.green-swap-btn {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff29;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.green-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid #ffffff24;
+}
+
+.green-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .74rem;
+  font-weight: 500;
+  opacity: .9;
+}
+
+.home-map-card {
+  flex: 1 0 242px;
+  min-height: 0;
+  position: relative;
+  margin: 10px var(--home-gutter) 0;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #e5ebe4;
+  box-shadow: 0 12px 28px #111c180f;
+}
+
+.map-floating-pills {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: clamp(4px, 1.6%, 6px);
+  overflow-x: auto;
+  padding: 1px 1px 5px;
+  scrollbar-width: none;
+}
+
+.glass-pill {
+  padding: 6px clamp(8px, 3.4%, 11px);
+  border: 1px solid #1445381a;
+  border-radius: 999px;
+  background: #ffffffeb;
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  font-size: .73rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px #00000014;
+}
+
+.glass-pill--active {
+  background: var(--green-hero);
+  color: #fff;
+  border-color: var(--green-hero);
+}
+
+.home-map-card .map-controls {
+  top: 49px;
+  bottom: 8px;
+  justify-content: center;
+  gap: 5px;
+  transform: none;
+}
+
+.home-map-card .map-ctrl-btn {
+  width: 32px;
+  height: 32px;
+}

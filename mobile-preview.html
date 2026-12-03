@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#153E35" />
+    <title>Pace Pune — Interactive 3D Mobile App</title>
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <style>
+      :root {
+        --bg: #f4f5f0;
+        --surface: #ffffff;
+        --surface-sage: #e8f0ea;
+        --forest: #153e35;
+        --forest-dark: #0f3028;
+        --lime: #ddf39e;
+        --ink: #17201d;
+        --ink-muted: #5d6864;
+        --border: #e2e6df;
+        --aqua: #0f8b8d;
+        --purple: #6b4c9a;
+        --bus: #2b6cb0;
+        --auto: #d97706;
+        --radius: 16px;
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        background: #dfe4dc;
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .stage {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        gap: 12px;
+      }
+
+      .stage-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 8px;
+        font-size: 0.76rem;
+        color: var(--ink-muted);
+      }
+
+      .stage-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-muted);
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .stage-btn--active { background: var(--forest); color: #fff; }
+
+      .phone-frame {
+        width: 393px;
+        height: min(852px, calc(100vh - 84px));
+        background: var(--bg);
+        border-radius: 38px;
+        border: 8px solid #17201d;
+        box-shadow: 0 26px 65px rgba(21, 62, 53, 0.24);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .phone-frame--pixel { width: 412px; height: min(885px, calc(100vh - 84px)); }
+      .phone-frame--compact { width: 360px; height: min(780px, calc(100vh - 84px)); }
+
+      .statusbar {
+        height: 28px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--bg);
+        flex-shrink: 0;
+      }
+      .statusbar--dark { background: var(--forest); color: #fff; }
+
+      .app-root {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+
+      .scroll-body {
+        flex: 1;
+        overflow-y: auto;
+        padding-bottom: 18px;
+      }
+
+      .explore-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 16px 8px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 9px; }
+      .brand__logo {
+        width: 34px; height: 34px; border-radius: 10px;
+        background: var(--forest); color: var(--lime);
+        display: grid; place-items: center;
+      }
+      .brand__title { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.1; }
+      .brand__sub { margin: 1px 0 0; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted); }
+
+      .avatar {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--surface-sage); color: var(--forest);
+        border: 1px solid var(--border); font-size: 0.72rem; font-weight: 700;
+        cursor: pointer;
+      }
+
+      .search-bar {
+        margin: 4px 16px 9px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex; align-items: center; gap: 10px;
+        width: calc(100% - 32px);
+        font-size: 0.88rem; color: var(--ink);
+        cursor: pointer; text-align: left;
+      }
+
+      .chip-row { display: flex; gap: 7px; padding: 0 16px 10px; overflow-x: auto; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 11px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface);
+        color: var(--ink); font-size: 0.76rem; font-weight: 600;
+        cursor: pointer; white-space: nowrap;
+      }
+      .chip--active { background: var(--forest); border-color: var(--forest); color: #fff; }
+
+      .map-box {
+        margin: 0 16px;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        position: relative;
+        background: #d8e1d8;
+      }
+
+      .map-ctrl {
+        position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+        display: flex; flex-direction: column; gap: 6px; z-index: 5;
+      }
+      .map-btn {
+        width: 34px; height: 34px; border-radius: 10px;
+        border: 1px solid var(--border); background: rgba(255,255,255,0.95);
+        color: var(--forest); font-size: 0.7rem; font-weight: 700;
+        cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.14);
+      }
+      .map-badge {
+        position: absolute; left: 10px; bottom: 10px; z-index: 5;
+        padding: 4px 9px; border-radius: 999px;
+        background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+        font-size: 0.7rem; font-weight: 600; color: var(--forest);
+      }
+
+      .map-pin {
+        width: 12px; height: 12px; border-radius: 50%;
+        border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        cursor: pointer; padding: 0;
+      }
+      .pin-aqua { background: var(--aqua); }
+      .pin-purple { background: var(--purple); }
+      .pin-bus { background: var(--bus); width: 10px; height: 10px; }
+      .pin-cycle { background: var(--forest); width: 10px; height: 10px; }
+      .pin-interchange { width: 15px; height: 15px; background: var(--forest); border: 3px solid var(--lime); }
+      .pin-origin { width: 14px; height: 14px; background: #fff; border: 4px solid var(--forest); }
+      .pin-dest { width: 15px; height: 15px; background: var(--forest); border: 3px solid var(--lime); }
+
+      .stop-toast {
+        margin: 10px 16px 0;
+        padding: 11px 13px; border-radius: 14px;
+        background: var(--forest); color: #fff;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+
+      .section { padding: 12px 16px 0; }
+      .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+      .section-title { margin: 0; font-size: 0.92rem; font-weight: 700; }
+      .meta { font-size: 0.74rem; color: var(--ink-muted); font-weight: 500; }
+
+      .commute-card {
+        width: 100%; border: 1px solid #d5e2d9; background: var(--surface-sage);
+        border-radius: 15px; padding: 13px 14px;
+        display: flex; align-items: center; justify-content: space-between;
+        text-align: left; cursor: pointer;
+      }
+
+      .dep-list { display: flex; flex-direction: column; gap: 7px; }
+      .dep-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 13px; border-radius: 13px;
+        background: var(--surface); border: 1px solid var(--border);
+        font-size: 0.84rem; cursor: pointer;
+      }
+      .pill { font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 7px; color: #fff; }
+      .pill-aq { background: var(--aqua); }
+      .pill-pu { background: var(--purple); }
+      .pill-bus { background: var(--bus); }
+
+      .sub-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 16px 6px;
+      }
+      .icon-btn {
+        width: 32px; height: 32px; border-radius: 50%;
+        border: 1px solid var(--border); background: var(--surface);
+        color: var(--ink); display: grid; place-items: center; cursor: pointer;
+      }
+      .icon-btn--dark { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.2); color: #fff; }
+
+      .page-title { margin: 2px 16px 4px; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+      .page-sub { margin: 0 16px 10px; font-size: 0.8rem; color: var(--ink-muted); }
+
+      .from-to {
+        margin: 8px 16px; padding: 11px 13px; border-radius: 15px;
+        background: var(--surface); border: 1px solid var(--border);
+        display: flex; align-items: center; gap: 8px;
+      }
+      .loc-select {
+        width: 100%; border: none; background: transparent;
+        font-size: 0.86rem; font-weight: 600; color: var(--ink); outline: none;
+      }
+
+      .route-list { display: flex; flex-direction: column; gap: 9px; padding: 0 16px; }
+      .route-card {
+        width: 100%; text-align: left; padding: 13px 14px;
+        border-radius: 15px; border: 1.5px solid var(--border);
+        background: var(--surface); cursor: pointer;
+      }
+      .route-card--sel { border-color: var(--forest); background: var(--surface-sage); }
+      .tag { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+      .tag-lime { background: var(--lime); color: var(--forest-dark); }
+      .tag-soft { background: #e8ece8; color: var(--ink-muted); }
+
+      .leg-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+      .leg-chip {
+        padding: 3px 7px; border-radius: 7px; font-size: 0.7rem; font-weight: 600;
+        background: #fff; border: 1px solid var(--border);
+      }
+      .leg-aqua { background: #dff2f2; color: #0b6b6d; border-color: #bee3e3; }
+      .leg-bus { background: #e4eef9; color: #1e4e8c; border-color: #c5dcf5; }
+      .leg-auto { background: #fdf1dc; color: #9c5608; border-color: #f3d7a3; }
+
+      .trip-hero {
+        background: var(--forest); color: #fff;
+        padding-bottom: 14px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
+      }
+
+      .timeline { padding: 12px 16px 0; display: flex; flex-direction: column; gap: 9px; }
+      .tl-item {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 10px 12px; border-radius: 13px;
+        background: var(--surface); border: 1px solid var(--border);
+      }
+      .tl-item--link { cursor: pointer; border-color: #d6c5a3; background: #fffdf8; }
+      .tl-ico {
+        width: 30px; height: 30px; border-radius: 9px;
+        background: var(--surface-sage); color: var(--forest);
+        display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+      }
+
+      .crowd-hero {
+        margin: 10px 16px; padding: 14px; border-radius: 16px;
+        background: var(--forest); color: #fff;
+      }
+      .chart-card {
+        margin: 0 16px 12px; padding: 14px; border-radius: 16px;
+        background: var(--surface); border: 1px solid var(--border);
+      }
+      .bars {
+        display: grid; grid-template-columns: repeat(6, 1fr);
+        align-items: end; gap: 8px; height: 105px; margin: 12px 0 8px;
+      }
+      .bar-col {
+        display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+        height: 100%; gap: 5px; border: none; background: transparent; padding: 0; cursor: pointer;
+      }
+      .bar-fill { width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; }
+      .bar-col--sel .bar-fill { outline: 2.5px solid var(--forest); outline-offset: 2px; }
+
+      .crowd-pill { padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+      .cp-Low { background: #e8f2e8; color: #2f6b33; }
+      .cp-Moderate { background: #faefd9; color: #9c5b11; }
+      .cp-High { background: #eee8f7; color: #543e88; }
+
+      .cta-wrap {
+        padding: 10px 16px 12px;
+        background: var(--bg);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .primary-btn {
+        width: 100%; padding: 13px 16px; border-radius: 15px; border: none;
+        background: var(--forest); color: #fff; font-size: 0.9rem; font-weight: 600;
+        cursor: pointer;
+      }
+
+      .bottom-nav {
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        padding: 7px 10px 10px;
+        background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .nav-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 6px 4px; border-radius: 12px; border: none; background: transparent;
+        color: var(--ink-muted); font-size: 0.68rem; font-weight: 600; cursor: pointer;
+      }
+      .nav-btn--active { background: var(--surface-sage); color: var(--forest); }
+
+      @media (max-width: 450px) {
+        .stage { padding: 0; }
+        .stage-bar, .statusbar { display: none; }
+        .phone-frame { width: 100vw !important; height: 100dvh !important; border: none; border-radius: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <span>Screen Ratio:</span>
+        <button class="stage-btn stage-btn--active" data-size="std">393 × 852</button>
+        <button class="stage-btn" data-size="pixel">412 × 915 (Pixel)</button>
+        <button class="stage-btn" data-size="compact">360 × 780</button>
+      </div>
+
+      <div id="phone" class="phone-frame">
+        <div id="statusBar" class="statusbar">
+          <span id="clock">8:42</span>
+          <span>5G · 100%</span>
+        </div>
+        <div id="app" class="app-root"></div>
+      </div>
+    </div>
+
+    <script>
+      const AQUA = [
+        { name: 'Vanaz', coords: [73.8049, 18.5106], crowd: 'Low', nextMin: 5 },
+        { name: 'Nal Stop', coords: [73.8315, 18.5089], crowd: 'Moderate', nextMin: 4 },
+        { name: 'Deccan Gymkhana', coords: [73.8442, 18.5158], crowd: 'Moderate', nextMin: 3 },
+        { name: 'PMC', coords: [73.8531, 18.5236], crowd: 'Low', nextMin: 4 },
+        { name: 'District Court', coords: [73.8567, 18.5293], crowd: 'Low', nextMin: 4, interchange: true },
+        { name: 'Pune Station', coords: [73.8744, 18.5289], crowd: 'High', nextMin: 3 },
+        { name: 'Bund Garden', coords: [73.8842, 18.5387], crowd: 'Low', nextMin: 6 },
+        { name: 'Yerawada', coords: [73.8907, 18.5469], crowd: 'Moderate', nextMin: 4 },
+        { name: 'Kalyani Nagar', coords: [73.9022, 18.5484], crowd: 'Moderate', nextMin: 6 },
+        { name: 'Ramwadi', coords: [73.9136, 18.5529], crowd: 'Low', nextMin: 5 }
+      ];
+
+      const PURPLE = [
+        { name: 'PCMC', coords: [73.8012, 18.6279], crowd: 'Moderate', nextMin: 7 },
+        { name: 'Dapodi', coords: [73.8327, 18.5784], crowd: 'Low', nextMin: 5 },
+        { name: 'Shivajinagar', coords: [73.8475, 18.5322], crowd: 'Moderate', nextMin: 4 },
+        { name: 'District Court', coords: [73.8567, 18.5293], crowd: 'Low', nextMin: 7, interchange: true },
+        { name: 'Kasba Peth', coords: [73.8562, 18.5212], crowd: 'Low', nextMin: 5 },
+        { name: 'Swargate', coords: [73.8584, 18.5018], crowd: 'High', nextMin: 4 }
+      ];
+
+      const BUS_165 = [
+        { name: 'Shivajinagar Stand', coords: [73.8484, 18.5314], nextMin: 6 },
+        { name: 'Pune Station Depot', coords: [73.8732, 18.5276], nextMin: 5 },
+        { name: 'Koregaon Park', coords: [73.8935, 18.5362], nextMin: 8 },
+        { name: 'Kalyani Nagar Bridge', coords: [73.9045, 18.5471], nextMin: 4 },
+        { name: 'Kharadi Bypass', coords: [73.9412, 18.5535], nextMin: 7 },
+        { name: 'EON IT Park Gate', coords: [73.9516, 18.5515], nextMin: 9 }
+      ];
+
+      const CYCLES = [
+        { name: 'District Court Cycle Dock', coords: [73.8559, 18.5288], bikes: 11 },
+        { name: 'Ramwadi Exit Cycle Dock', coords: [73.9142, 18.5522], bikes: 14 },
+        { name: 'EON Free Zone Dock', coords: [73.9502, 18.5519], bikes: 9 }
+      ];
+
+      const PLACES = ['Shivajinagar', 'EON IT Park', 'District Court', 'Ramwadi Metro', 'Pune Station', 'Kalyani Nagar', 'Swargate', 'PCMC'];
+
+      const ROUTES = [
+        {
+          id: 'metro-auto', min: 42, arrive: '09:24', fare: '₹75–95', fareMin: 75, badge: 'Fastest', badgeClass: 'tag-lime',
+          mode: 'Metro + auto', summary: '1 transfer · Low crowd expected',
+          chips: [{ cls: '', txt: 'Walk 8m' }, { cls: 'leg-aqua', txt: 'Aqua' }, { cls: 'leg-auto', txt: 'Auto 10m' }],
+          legs: [
+            { mode: 'W', color: '#153E35', title: 'Walk to District Court', detail: '650 m · enter from the Shivajinagar side', time: '08:42', coords: [[73.8475,18.5322],[73.8567,18.5293]] },
+            { mode: 'AQ', color: '#0F8B8D', title: 'Aqua Line to Ramwadi', detail: 'Board at District Court · 4 min planned wait', time: '08:54', coords: [[73.8567,18.5293],[73.8744,18.5289],[73.8842,18.5387],[73.8907,18.5469],[73.9022,18.5484],[73.9136,18.5529]] },
+            { mode: 'AU', color: '#D97706', title: 'Auto from Ramwadi', detail: 'Exit at Gate 1 · pickup on Nagar Road', time: '09:14', lastMile: true, coords: [[73.9136,18.5529],[73.9318,18.5542],[73.9412,18.5535],[73.9516,18.5515]] },
+            { mode: '✓', title: 'Arrive at EON IT Park', detail: 'Kharadi · drop-off near the main gate', time: '09:24' }
+          ]
+        },
+        {
+          id: 'metro-bus', min: 54, arrive: '09:36', fare: '₹25–35', fareMin: 25, badge: 'Lowest fare', badgeClass: 'tag-soft',
+          mode: 'Metro + bus', summary: '1 transfer · More walking',
+          chips: [{ cls: '', txt: 'Walk 8m' }, { cls: 'leg-aqua', txt: 'Aqua' }, { cls: 'leg-bus', txt: 'Bus 167' }, { cls: '', txt: 'Walk 5m' }],
+          legs: [
+            { mode: 'W', color: '#153E35', title: 'Walk to District Court', detail: '650 m · enter from the Shivajinagar side', time: '08:42', coords: [[73.8475,18.5322],[73.8567,18.5293]] },
+            { mode: 'AQ', color: '#0F8B8D', title: 'Aqua Line to Ramwadi', detail: 'Board at District Court · 6 stops', time: '08:54', coords: [[73.8567,18.5293],[73.8744,18.5289],[73.8907,18.5469],[73.9136,18.5529]] },
+            { mode: '167', color: '#2B6CB0', title: 'PMPML 167 from Ramwadi', detail: 'Board on Nagar Road · 4 stops', time: '09:16', lastMile: true, coords: [[73.9136,18.5529],[73.9171,18.5621],[73.9318,18.5542],[73.9516,18.5515]] },
+            { mode: '✓', title: 'Arrive at EON IT Park', detail: '5 min walk to main gate', time: '09:36' }
+          ]
+        },
+        {
+          id: 'direct-bus', min: 59, arrive: '09:41', fare: '₹30–40', fareMin: 30, badge: '', badgeClass: '',
+          mode: 'Direct bus', summary: 'Direct bus · Moderate crowd',
+          chips: [{ cls: '', txt: 'Walk 6m' }, { cls: 'leg-bus', txt: 'Bus 165' }, { cls: '', txt: 'Walk 7m' }],
+          legs: [
+            { mode: 'W', color: '#153E35', title: 'Walk to Shivajinagar Stand', detail: '450 m · platform 4', time: '08:42', coords: [[73.8475,18.5322],[73.8484,18.5314]] },
+            { mode: '165', color: '#2B6CB0', title: 'PMPML 165 Direct', detail: 'Via Pune Station & Koregaon Park', time: '08:48', coords: BUS_165.map(s => s.coords) },
+            { mode: '✓', title: 'Arrive at EON IT Park', detail: 'EON Main Bus Stop', time: '09:41' }
+          ]
+        },
+        {
+          id: 'metro-cycle', min: 48, arrive: '09:30', fare: '₹45–65', fareMin: 45, badge: '', badgeClass: '',
+          mode: 'Metro + cycle', summary: '1 transfer · Cycle for the final leg',
+          chips: [{ cls: '', txt: 'Walk 8m' }, { cls: 'leg-aqua', txt: 'Aqua' }, { cls: '', txt: 'Cycle 17m' }],
+          legs: [
+            { mode: 'W', color: '#153E35', title: 'Walk to District Court', detail: '650 m · Shivajinagar side', time: '08:42', coords: [[73.8475,18.5322],[73.8567,18.5293]] },
+            { mode: 'AQ', color: '#0F8B8D', title: 'Aqua Line to Ramwadi', detail: 'Board at District Court', time: '08:54', coords: [[73.8567,18.5293],[73.8744,18.5289],[73.8907,18.5469],[73.9136,18.5529]] },
+            { mode: 'CY', color: '#0F6B57', title: 'Shared cycle from Ramwadi', detail: 'Dock near metro exit · 3.2 km', time: '09:13', lastMile: true, coords: [[73.9136,18.5529],[73.9318,18.5536],[73.9516,18.5515]] },
+            { mode: '✓', title: 'Arrive at EON IT Park', detail: 'EON Free Zone dock', time: '09:30' }
+          ]
+        }
+      ];
+
+      const LAST_MILE = [
+        { id: 'auto', ico: 'AU', name: 'Auto rickshaw', detail: 'Pickup at Gate 1', min: '10 min', fare: '₹55–75', dist: '3.2 km', color: '#D97706', note: 'Exit Ramwadi Metro Gate 1; dedicated auto bay is 40 m ahead on Nagar Road.', coords: [[73.9136,18.5529],[73.9318,18.5542],[73.9412,18.5535],[73.9516,18.5515]] },
+        { id: 'bus', ico: '167', name: 'PMPML 167', detail: 'Board on Nagar Road', min: '18 min', fare: '₹10–15', dist: '3.6 km', color: '#2B6CB0', note: 'Eastbound PMPML shelter outside Ramwadi Metro; runs every 10 minutes.', coords: [[73.9136,18.5529],[73.9171,18.5621],[73.9318,18.5542],[73.9516,18.5515]] },
+        { id: 'cycle', ico: 'CY', name: 'Shared cycle', detail: 'Dock near the metro exit', min: '17 min', fare: '₹25–45', dist: '3.2 km', color: '#0F8B8D', note: '14 shared cycles available at Ramwadi Metro Exit Dock.', coords: [[73.9136,18.5529],[73.9278,18.5539],[73.9516,18.5515]] },
+        { id: 'walk', ico: 'W', name: 'Walk', detail: 'via Nagar Road and EON Free Zone', min: '42 min', fare: 'Free', dist: '3.1 km', color: '#153E35', note: 'Follow footpath east along Nagar Road and turn right into EON Free Zone.', coords: [[73.9136,18.5529],[73.9318,18.5536],[73.9516,18.5515]] }
+      ];
+
+      const CROWD = {
+        'aqua-ramwadi': {
+          label: 'Aqua Line · Towards Ramwadi',
+          station: 'District Court',
+          deps: [
+            { t: '08:54', l: 'Low', h: 42, n: 'Usually more room than the next departures.' },
+            { t: '09:00', l: 'Moderate', h: 64, n: 'Seats fill up after Pune Station.' },
+            { t: '09:06', l: 'High', h: 92, n: 'Peak office rush — standing room mainly.' },
+            { t: '09:12', l: 'Moderate', h: 76, n: 'Busy boarding at District Court.' },
+            { t: '09:18', l: 'Low', h: 52, n: 'Comfortable standing and seats available.' },
+            { t: '09:24', l: 'Low', h: 38, n: 'Light crowd across most coaches.' }
+          ],
+          stations: [
+            { name: 'District Court', l: 'Low' },
+            { name: 'Yerawada', l: 'Moderate' },
+            { name: 'Kalyani Nagar', l: 'Moderate' },
+            { name: 'Ramwadi', l: 'Low' }
+          ]
+        },
+        'purple-pcmc': {
+          label: 'Purple Line · Towards PCMC',
+          station: 'District Court',
+          deps: [
+            { t: '08:57', l: 'Moderate', h: 60, n: 'Steady commuter flow towards Shivajinagar.' },
+            { t: '09:05', l: 'High', h: 88, n: 'Peak train — consider waiting 7 min.' },
+            { t: '09:12', l: 'Moderate', h: 68, n: 'Crowd eases after Dapodi.' },
+            { t: '09:19', l: 'Low', h: 46, n: 'Good seating in rear coaches.' },
+            { t: '09:26', l: 'Low', h: 40, n: 'Light crowd along corridor.' },
+            { t: '09:33', l: 'Low', h: 34, n: 'Quiet off-peak departure.' }
+          ],
+          stations: [
+            { name: 'District Court', l: 'Low' },
+            { name: 'Shivajinagar', l: 'Moderate' },
+            { name: 'Dapodi', l: 'Low' },
+            { name: 'PCMC', l: 'Moderate' }
+          ]
+        }
+      };
+
+      const BAR_COL = { Low: '#79A978', Moderate: '#D9A05B', High: '#7662A8' };
+
+      const state = {
+        screen: 'explore',
+        mode: 'all',
+        stop: null,
+        from: 'Shivajinagar',
+        to: 'EON IT Park',
+        sort: 'best',
+        routeId: 'metro-auto',
+        lastMileId: 'auto',
+        crowdId: 'aqua-ramwadi',
+        crowdIdx: 0,
+        tripStarted: false,
+        is3D: true,
+        map: null
+      };
+
+      function destroyMap() {
+        if (state.map) {
+          state.map.remove();
+          state.map = null;
+        }
+      }
+
+      function mountMap(containerId, opts = {}) {
+        const el = document.getElementById(containerId);
+        if (!el || typeof maplibregl === 'undefined') return;
+
+        const inlineStyle = {
+          version: 8,
+          sources: {
+            osm: {
+              type: 'raster',
+              tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+              tileSize: 256
+            }
+          },
+          layers: [{ id: 'osm-base', type: 'raster', source: 'osm' }]
+        };
+
+        const map = new maplibregl.Map({
+          container: el,
+          style: inlineStyle,
+          center: opts.center || [73.8567, 18.5293],
+          zoom: opts.zoom || 15.6,
+          pitch: state.is3D ? 62 : 0,
+          bearing: state.is3D ? -22 : 0,
+          maxPitch: 75,
+          antialias: true,
+          attributionControl: false
+        });
+        state.map = map;
+
+        const osrmRoute = async (pts, profile = 'driving') => {
+          try {
+            const q = pts.map(c => `${c[0]},${c[1]}`).join(';');
+            const r = await fetch(`https://router.project-osrm.org/route/v1/${profile}/${q}?overview=full&geometries=geojson`);
+            const d = await r.json();
+            if (d?.routes?.[0]?.geometry?.coordinates?.length > 2) return d.routes[0].geometry.coordinates;
+          } catch {}
+          return pts;
+        };
+
+        map.on('load', async () => {
+          map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.55, position: [1.5, 195, 36] });
+          map.addSource('openfreemap', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
+          map.addLayer({
+            id: 'osm-3d-buildings',
+            source: 'openfreemap',
+            'source-layer': 'building',
+            type: 'fill-extrusion',
+            minzoom: 13,
+            filter: ['!=', ['get', 'hide_3d'], true],
+            paint: {
+              'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 12], 0, '#e3e8e1', 15, '#cfdcd3', 35, '#adc6b8', 70, '#7fa896'],
+              'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['*', ['coalesce', ['get', 'render_height'], 12], 1.25]],
+              'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['coalesce', ['get', 'render_min_height'], 0]],
+              'fill-extrusion-opacity': 0.92
+            }
+          });
+          map.resize();
+
+          if (opts.type === 'explore') {
+            if (state.mode === 'all' || state.mode === 'metro') {
+              const [aqCoords, puCoords] = await Promise.all([
+                osrmRoute(AQUA.map(s => s.coords), 'driving'),
+                osrmRoute(PURPLE.map(s => s.coords), 'driving')
+              ]);
+              map.addSource('aq', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: aqCoords } } });
+              map.addLayer({ id: 'aq-l', type: 'line', source: 'aq', paint: { 'line-color': '#0F8B8D', 'line-width': 4.8 } });
+              map.addSource('pu', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: puCoords } } });
+              map.addLayer({ id: 'pu-l', type: 'line', source: 'pu', paint: { 'line-color': '#6B4C9A', 'line-width': 4.5 } });
+              AQUA.forEach(st => addPin(map, st.coords, st.interchange ? 'pin-interchange' : 'pin-aqua', () => {
+                state.stop = { name: st.name, sub: `Metro · Aqua Line · Next ${st.nextMin} min · ${st.crowd} crowd` };
+                renderToastOnly();
+              }));
+              PURPLE.forEach(st => {
+                if (st.interchange) return;
+                addPin(map, st.coords, 'pin-purple', () => {
+                  state.stop = { name: st.name, sub: `Metro · Purple Line · Next ${st.nextMin} min · ${st.crowd} crowd` };
+                  renderToastOnly();
+                });
+              });
+            }
+            if (state.mode === 'all' || state.mode === 'bus') {
+              const busCoords = await osrmRoute(BUS_165.map(s => s.coords), 'driving');
+              map.addSource('bus', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: busCoords } } });
+              map.addLayer({ id: 'bus-l', type: 'line', source: 'bus', paint: { 'line-color': '#2B6CB0', 'line-width': 3.5, 'line-dasharray': [2, 1.5] } });
+              BUS_165.forEach(st => addPin(map, st.coords, 'pin-bus', () => {
+                state.stop = { name: st.name, sub: `PMPML Bus 165 · Next in ${st.nextMin} min` };
+                renderToastOnly();
+              }));
+            }
+            if (state.mode === 'all' || state.mode === 'cycle') {
+              CYCLES.forEach(c => addPin(map, c.coords, 'pin-cycle', () => {
+                state.stop = { name: c.name, sub: `Shared Cycle · ${c.bikes} cycles available` };
+                renderToastOnly();
+              }));
+            }
+          } else if (opts.type === 'route') {
+            const route = ROUTES.find(r => r.id === state.routeId) || ROUTES[0];
+            const legs = route.legs.filter(l => l.coords);
+            const features = await Promise.all(legs.map(async l => {
+              const prof = l.mode === 'W' ? 'foot' : l.mode === 'CY' ? 'bike' : 'driving';
+              const snapped = await osrmRoute(l.coords, prof);
+              return { type: 'Feature', properties: { color: l.color }, geometry: { type: 'LineString', coordinates: snapped } };
+            }));
+            const all = features.flatMap(f => f.geometry.coordinates);
+            map.addSource('rt', { type: 'geojson', data: { type: 'FeatureCollection', features } });
+            map.addLayer({ id: 'rt-l', type: 'line', source: 'rt', paint: { 'line-color': ['get', 'color'], 'line-width': 5.5 } });
+            if (all.length) {
+              addPin(map, all[0], 'pin-origin');
+              addPin(map, all[all.length - 1], 'pin-dest');
+              const b = all.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(all[0], all[0]));
+              map.fitBounds(b, { padding: 34, pitch: state.is3D ? 54 : 0, duration: 500 });
+            }
+          } else if (opts.type === 'lastmile') {
+            const lm = LAST_MILE.find(x => x.id === state.lastMileId) || LAST_MILE[0];
+            const prof = lm.id === 'walk' ? 'foot' : lm.id === 'cycle' ? 'bike' : 'driving';
+            const snapped = await osrmRoute(lm.coords, prof);
+            map.addSource('lm', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: snapped } } });
+            map.addLayer({ id: 'lm-l', type: 'line', source: 'lm', paint: { 'line-color': lm.color, 'line-width': 6 } });
+            addPin(map, snapped[0], 'pin-aqua');
+            addPin(map, snapped[snapped.length - 1], 'pin-dest');
+            const b = snapped.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(snapped[0], snapped[0]));
+            map.fitBounds(b, { padding: 34, pitch: state.is3D ? 56 : 0, duration: 500 });
+          }
+        });
+      }
+
+      function addPin(map, coords, cls, onClick) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `map-pin ${cls}`;
+        if (onClick) el.addEventListener('click', onClick);
+        new maplibregl.Marker({ element: el }).setLngLat(coords).addTo(map);
+      }
+
+      function renderToastOnly() {
+        const slot = document.getElementById('toastSlot');
+        if (!slot) return;
+        slot.innerHTML = state.stop ? `
+          <div class="stop-toast">
+            <div>
+              <div style="font-weight:700;font-size:0.84rem">${state.stop.name}</div>
+              <div style="font-size:0.72rem;opacity:0.84;margin-top:2px">${state.stop.sub}</div>
+            </div>
+            <button class="tag tag-lime" style="border:none;cursor:pointer" id="closeToast">Done</button>
+          </div>` : '';
+        document.getElementById('closeToast')?.addEventListener('click', () => { state.stop = null; renderToastOnly(); });
+      }
+
+      function navHtml(active) {
+        return `
+          <nav class="bottom-nav">
+            <button class="nav-btn ${active==='explore'?'nav-btn--active':''}" data-go="explore"><span>◎</span><span>Explore</span></button>
+            <button class="nav-btn ${active==='routes'?'nav-btn--active':''}" data-go="routes"><span>⇄</span><span>Trips</span></button>
+            <button class="nav-btn ${active==='crowd'?'nav-btn--active':''}" data-go="crowd"><span>▮▮</span><span>Crowd</span></button>
+            <button class="nav-btn ${active==='saved'?'nav-btn--active':''}" data-go="saved"><span>⚑</span><span>Saved</span></button>
+          </nav>`;
+      }
+
+      function render() {
+        destroyMap();
+        const app = document.getElementById('app');
+        const sb = document.getElementById('statusBar');
+        sb.className = state.screen === 'details' ? 'statusbar statusbar--dark' : 'statusbar';
+
+        if (state.screen === 'explore') {
+          app.innerHTML = `
+            <div class="scroll-body">
+              <header class="explore-header">
+                <div class="brand">
+                  <div class="brand__logo">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2.5-6.5L14 17.5l2.5-6L18.5 13H21"/></svg>
+                  </div>
+                  <div>
+                    <h1 class="brand__title">Pace</h1>
+                    <p class="brand__sub">PUNE, INDIA</p>
+                  </div>
+                </div>
+                <button class="avatar" data-go="saved">AM</button>
+              </header>
+
+              <button class="search-bar" data-go="routes">
+                <span>⌕</span>
+                <span style="flex:1;font-weight:500">Where are you going?</span>
+                <span>→</span>
+              </button>
+
+              <div class="chip-row">
+                ${[['all','All modes'],['metro','Metro'],['bus','Bus'],['cycle','Cycle']].map(([id,lbl]) =>
+                  `<button class="chip ${state.mode===id?'chip--active':''}" data-mode="${id}">${lbl}</button>`
+                ).join('')}
+              </div>
+
+              <div class="map-box" style="height:265px">
+                <div id="exploreMap" style="width:100%;height:100%"></div>
+                <div class="map-ctrl">
+                  <button class="map-btn" id="toggle3D">${state.is3D ? '3D' : '2D'}</button>
+                  <button class="map-btn" id="recenter">◎</button>
+                </div>
+                <span class="map-badge">Pune 3D transit map</span>
+              </div>
+
+              <div id="toastSlot"></div>
+
+              <section class="section">
+                <div class="section-head"><h2 class="section-title">Your commute</h2><span class="meta">Leave now</span></div>
+                <button class="commute-card" id="openWork">
+                  <div>
+                    <div style="font-weight:700;font-size:0.9rem">Work</div>
+                    <div class="meta">EON IT Park, Kharadi</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div style="font-weight:700;color:var(--forest);font-size:0.9rem">42 min ›</div>
+                    <div class="meta">Metro + auto</div>
+                  </div>
+                </button>
+              </section>
+
+              <section class="section">
+                <div class="section-head"><h2 class="section-title">Nearby departures</h2><span class="meta">District Court</span></div>
+                <div class="dep-list">
+                  <div class="dep-row" data-crowd="aqua-ramwadi"><div style="display:flex;align-items:center;gap:9px"><span class="pill pill-aq">AQ</span><strong>Towards Ramwadi</strong></div><strong>4 min</strong></div>
+                  <div class="dep-row" data-crowd="purple-pcmc"><div style="display:flex;align-items:center;gap:9px"><span class="pill pill-pu">PU</span><strong>Towards PCMC</strong></div><strong>7 min</strong></div>
+                  <div class="dep-row" data-route="direct-bus"><div style="display:flex;align-items:center;gap:9px"><span class="pill pill-bus">165</span><strong>PMPML to Kharadi</strong></div><strong>6 min</strong></div>
+                </div>
+              </section>
+            </div>
+            ${navHtml('explore')}
+          `;
+          renderToastOnly();
+          mountMap('exploreMap', { type: 'explore' });
+          document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; render(); }));
+          document.getElementById('openWork').addEventListener('click', () => { state.routeId = 'metro-auto'; state.screen = 'details'; render(); });
+          document.querySelectorAll('[data-crowd]').forEach(r => r.addEventListener('click', () => { state.crowdId = r.dataset.crowd; state.screen = 'crowd'; render(); }));
+          document.querySelectorAll('[data-route]').forEach(r => r.addEventListener('click', () => { state.routeId = r.dataset.route; state.screen = 'details'; render(); }));
+        } else if (state.screen === 'routes') {
+          const list = [...ROUTES].sort((a,b) => state.sort==='fastest' ? a.min-b.min : state.sort==='fare' ? a.fareMin-b.fareMin : 0);
+          app.innerHTML = `
+            <div class="scroll-body">
+              <header class="sub-header">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <button class="icon-btn" data-go="explore">←</button>
+                  <strong style="font-size:0.9rem">Plan a trip</strong>
+                </div>
+                <button class="icon-btn" data-go="crowd">▮▮</button>
+              </header>
+              <h1 class="page-title">Route options</h1>
+              <div class="from-to">
+                <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+                  <select id="fromSel" class="loc-select">${PLACES.map(p => `<option ${p===state.from?'selected':''}>${p}</option>`).join('')}</select>
+                  <div style="height:1px;background:var(--border)"></div>
+                  <select id="toSel" class="loc-select">${PLACES.map(p => `<option ${p===state.to?'selected':''}>${p}</option>`).join('')}</select>
+                </div>
+                <button class="icon-btn" id="swapBtn">⇅</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:0 16px 10px">
+                <span class="chip" style="cursor:default">Leave now</span>
+                <select id="sortSel" style="border:none;background:transparent;font-size:0.78rem;font-weight:600">
+                  <option value="best" ${state.sort==='best'?'selected':''}>Sort by Best route</option>
+                  <option value="fastest" ${state.sort==='fastest'?'selected':''}>Sort by Fastest</option>
+                  <option value="fare" ${state.sort==='fare'?'selected':''}>Sort by Lowest fare</option>
+                </select>
+              </div>
+              <div class="route-list">
+                ${list.map(r => `
+                  <button class="route-card ${r.id===state.routeId?'route-card--sel':''}" data-pick="${r.id}">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <div style="font-size:1.3rem;font-weight:700">${r.min} <span style="font-size:0.82rem;font-weight:500">min</span></div>
+                      ${r.badge ? `<span class="tag ${r.badgeClass}">${r.badge}</span>` : ''}
+                    </div>
+                    <div class="meta" style="margin-top:3px">Arrive ${r.arrive} · ${r.fare} · ${r.summary}</div>
+                    <div class="leg-chips">${r.chips.map(c => `<span class="leg-chip ${c.cls}">${c.txt}</span>`).join('')}</div>
+                  </button>`).join('')}
+              </div>
+            </div>
+            <div class="cta-wrap"><button class="primary-btn" data-go="details">→ View selected route</button></div>
+          `;
+          document.getElementById('fromSel').addEventListener('change', e => state.from = e.target.value);
+          document.getElementById('toSel').addEventListener('change', e => state.to = e.target.value);
+          document.getElementById('swapBtn').addEventListener('click', () => { [state.from, state.to] = [state.to, state.from]; render(); });
+          document.getElementById('sortSel').addEventListener('change', e => { state.sort = e.target.value; render(); });
+          document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { state.routeId = b.dataset.pick; render(); }));
+        } else if (state.screen === 'details') {
+          const r = ROUTES.find(x => x.id === state.routeId) || ROUTES[0];
+          app.innerHTML = `
+            <div class="scroll-body">
+              <div class="trip-hero">
+                <header class="sub-header">
+                  <div style="display:flex;align-items:center;gap:9px">
+                    <button class="icon-btn icon-btn--dark" data-go="routes">←</button>
+                    <strong style="font-size:0.9rem">Trip details</strong>
+                  </div>
+                  <button class="icon-btn icon-btn--dark" data-go="saved">⚑</button>
+                </header>
+                <div style="padding:4px 16px 0">
+                  <span class="tag tag-lime">${r.mode}</span>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:9px">
+                    <div style="font-size:2.1rem;font-weight:700;line-height:1">${r.min} <span style="font-size:0.95rem;font-weight:500">min</span></div>
+                    <div style="text-align:right"><strong style="display:block">${r.fare}</strong><span style="font-size:0.7rem;opacity:0.78">Estimated fare</span></div>
+                  </div>
+                  <div style="font-size:0.78rem;opacity:0.86;margin-top:7px">${state.from} to ${state.to} · Arrive ${r.arrive}</div>
+                </div>
+              </div>
+
+              <div class="map-box" style="height:175px;margin-top:12px">
+                <div id="routeMap" style="width:100%;height:100%"></div>
+                <div class="map-ctrl"><button class="map-btn" id="toggle3D">${state.is3D ? '3D' : '2D'}</button></div>
+              </div>
+
+              <section class="section">
+                <div class="section-head"><h2 class="section-title">Trip timeline</h2><span class="meta">${state.tripStarted ? 'Live guidance active' : 'Today'}</span></div>
+              </section>
+              <div class="timeline">
+                ${r.legs.map(l => `
+                  <div class="tl-item ${l.lastMile ? 'tl-item--link' : ''}" ${l.lastMile ? 'data-go="lastmile"' : ''}>
+                    <div class="tl-ico">${l.mode}</div>
+                    <div style="flex:1">
+                      <div style="font-size:0.85rem;font-weight:700">${l.title} ${l.lastMile ? '›' : ''}</div>
+                      <div class="meta">${l.detail}</div>
+                    </div>
+                    <span class="meta">${l.time}</span>
+                  </div>`).join('')}
+                <div class="dep-row" data-go="crowd"><span class="meta">Aqua Line · Low crowd expected</span><span class="meta">Crowd ›</span></div>
+              </div>
+            </div>
+            <div class="cta-wrap"><button class="primary-btn" id="startBtn">${state.tripStarted ? 'End trip guidance' : '➤ Start trip'}</button></div>
+          `;
+          mountMap('routeMap', { type: 'route' });
+          document.getElementById('startBtn').addEventListener('click', () => { state.tripStarted = !state.tripStarted; render(); });
+        } else if (state.screen === 'lastmile') {
+          const lm = LAST_MILE.find(x => x.id === state.lastMileId) || LAST_MILE[0];
+          app.innerHTML = `
+            <div class="scroll-body">
+              <header class="sub-header">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <button class="icon-btn" data-go="details">←</button>
+                  <strong style="font-size:0.9rem">Trip details</strong>
+                </div>
+              </header>
+              <h1 class="page-title">Last mile</h1>
+              <p class="page-sub">Ramwadi Metro → EON IT Park</p>
+
+              <div class="map-box" style="height:200px">
+                <div id="lmMap" style="width:100%;height:100%"></div>
+                <div class="map-ctrl"><button class="map-btn" id="toggle3D">${state.is3D ? '3D' : '2D'}</button></div>
+                <span class="map-badge">${lm.dist}</span>
+              </div>
+
+              <section class="section"><div class="section-head"><h2 class="section-title">Choose a connection</h2><span class="meta">4 options</span></div></section>
+              <div class="route-list">
+                ${LAST_MILE.map(o => `
+                  <button class="route-card ${o.id===state.lastMileId?'route-card--sel':''}" data-lm="${o.id}" style="display:flex;justify-content:space-between;align-items:center">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div class="tl-ico">${o.ico}</div>
+                      <div><div style="font-weight:700;font-size:0.86rem">${o.name}</div><div class="meta">${o.detail}</div></div>
+                    </div>
+                    <div style="text-align:right"><div style="font-weight:700;font-size:0.86rem">${o.min}</div><div class="meta">${o.fare}</div></div>
+                  </button>`).join('')}
+              </div>
+              <div class="stop-toast"><div style="font-size:0.75rem;line-height:1.4"><strong>Pickup:</strong> ${lm.note}</div></div>
+            </div>
+            <div class="cta-wrap"><button class="primary-btn" data-go="details">➤ Use ${lm.name}</button></div>
+          `;
+          mountMap('lmMap', { type: 'lastmile' });
+          document.querySelectorAll('[data-lm]').forEach(b => b.addEventListener('click', () => { state.lastMileId = b.dataset.lm; render(); }));
+        } else if (state.screen === 'crowd') {
+          const line = CROWD[state.crowdId];
+          const dep = line.deps[state.crowdIdx];
+          app.innerHTML = `
+            <div class="scroll-body">
+              <header class="sub-header">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <button class="icon-btn" data-go="explore">←</button>
+                  <strong style="font-size:0.9rem">Transit conditions</strong>
+                </div>
+                <button class="icon-btn" id="refCrowd">↻</button>
+              </header>
+              <h1 class="page-title">Crowd insights</h1>
+              <p class="page-sub">Check how busy your train may be before you board.</p>
+              <div style="padding:0 16px">
+                <select id="crowdSel" class="search-bar" style="margin:0;width:100%">
+                  <option value="aqua-ramwadi" ${state.crowdId==='aqua-ramwadi'?'selected':''}>Aqua Line · Towards Ramwadi</option>
+                  <option value="purple-pcmc" ${state.crowdId==='purple-pcmc'?'selected':''}>Purple Line · Towards PCMC</option>
+                </select>
+              </div>
+              <div class="crowd-hero">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;opacity:0.86">
+                  <span>${line.station} · ${dep.t} departure</span>
+                  <span class="tag tag-lime">• Estimate</span>
+                </div>
+                <h2 style="margin:8px 0 4px;font-size:1.25rem">${dep.l} crowd expected</h2>
+                <p style="margin:0;font-size:0.78rem;opacity:0.84">${dep.n}</p>
+              </div>
+              <div class="chart-card">
+                <div class="section-head"><h2 class="section-title">Expected crowd by departure</h2><span class="meta">Weekdays</span></div>
+                <div class="bars">
+                  ${line.deps.map((d, i) => `
+                    <button class="bar-col ${i===state.crowdIdx?'bar-col--sel':''}" data-bar="${i}">
+                      <span class="bar-fill" style="height:${d.h}%;background:${BAR_COL[d.l]}"></span>
+                      <span class="meta" style="font-size:0.66rem">${d.t}</span>
+                    </button>`).join('')}
+                </div>
+                <div class="meta" style="display:flex;gap:12px"><span>● Low</span><span>● Moderate</span><span>● High</span></div>
+              </div>
+              <section class="section">
+                <div class="section-head"><h2 class="section-title">Expected crowd by station</h2></div>
+                <div class="dep-list">
+                  ${line.stations.map(s => `<div class="dep-row"><strong>${s.name}</strong><span class="crowd-pill cp-${s.l}">${s.l}</span></div>`).join('')}
+                </div>
+              </section>
+            </div>
+            ${navHtml('crowd')}
+          `;
+          document.getElementById('crowdSel').addEventListener('change', e => { state.crowdId = e.target.value; state.crowdIdx = 0; render(); });
+          document.getElementById('refCrowd').addEventListener('click', () => { state.crowdIdx = 0; render(); });
+          document.querySelectorAll('[data-bar]').forEach(b => b.addEventListener('click', () => { state.crowdIdx = Number(b.dataset.bar); render(); }));
+        } else {
+          app.innerHTML = `
+            <div class="scroll-body">
+              <header class="explore-header">
+                <div class="brand"><div class="brand__logo">P</div><div><h1 class="brand__title">Saved</h1><p class="brand__sub">PACE PUNE</p></div></div>
+              </header>
+              <section class="section">
+                <div class="section-head"><h2 class="section-title">Saved commutes</h2></div>
+                <button class="commute-card" data-go="details">
+                  <div><div style="font-weight:700">Work · EON IT Park</div><div class="meta">Shivajinagar → Kharadi · Metro + auto</div></div>
+                  <div style="font-weight:700;color:var(--forest)">42 min ›</div>
+                </button>
+              </section>
+            </div>
+            ${navHtml('saved')}
+          `;
+        }
+
+        document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => { state.screen = el.dataset.go; render(); }));
+        document.getElementById('toggle3D')?.addEventListener('click', () => {
+          state.is3D = !state.is3D;
+          state.map?.easeTo({ pitch: state.is3D ? 52 : 0, bearing: state.is3D ? -16 : 0, duration: 400 });
+          const btn = document.getElementById('toggle3D');
+          if (btn) btn.textContent = state.is3D ? '3D' : '2D';
+        });
+        document.getElementById('recenter')?.addEventListener('click', () => {
+          state.map?.flyTo({ center: [73.878, 18.535], zoom: 12.4, pitch: state.is3D ? 52 : 0, bearing: state.is3D ? -16 : 0, duration: 500 });
+        });
+      }
+
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('stage-btn--active'));
+          btn.classList.add('stage-btn--active');
+          const p = document.getElementById('phone');
+          p.className = 'phone-frame';
+          if (btn.dataset.size === 'pixel') p.classList.add('phone-frame--pixel');
+          if (btn.dataset.size === 'compact') p.classList.add('phone-frame--compact');
+          setTimeout(() => state.map?.resize(), 220);
+        });
+      });
+
+      render();
+    </script>
+  </body>
+</html>
